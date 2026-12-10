@@ -1,0 +1,8 @@
+name: Gallery Filename Mapper
+description: Match a regular expression against gallery filenames or folder names and map the captured text (optionally post-processed by a second regex) to gallery metadata fields or custom fields, with preview.
+version: 0.1.0
+ui:
+  javascript:
+    - galleryFilenameMapper.js
+  css:
+    - galleryFilenameMapper.css
