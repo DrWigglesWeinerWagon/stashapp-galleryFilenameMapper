@@ -2,7 +2,7 @@
   name: Gallery Filename Mapper
   metadata:
     description: "Match a regular expression against gallery filenames or folder names and map the captured text (optionally post-processed by a second regex) to gallery metadata fields or custom fields, with preview."
-  version: 0.1.0
-  date: 2026-12-10 01:23:36
+  version: 0.1.1
+  date: 2026-12-15 03:56:49
   path: galleryFilenameMapper.zip
-  sha256: 3b611899b3336fbf92cb7020d905aa41d928d9c0826e07e15212dc39a4b9b364
+  sha256: 354a0f8b040eb54f226f59ea0d1d578286435355ed744859783aeca3488789c4

@@ -1,14 +1,19 @@
 /*
  * Gallery Filename Mapper
- * Version: 0.1.0
+ * Version: 0.1.1
  *
  * Changelog
+ *   0.1.1  Guard against the script being run twice (Stash can re-run plugin scripts).
  *   0.1.0  Initial version (based on Scene Filename Mapper 0.2.0, adapted for galleries).
  */
 (function () {
   "use strict";
 
-  const VERSION = "0.1.0";
+  // Stash can re-run plugin scripts while it polls tasks; running twice would stack page observers.
+  if (window.__galleryFilenameMapperLoaded) return;
+  window.__galleryFilenameMapperLoaded = true;
+
+  const VERSION = "0.1.1";
   const BTN_ID = "gfm-open-button";
   const STORE_KEY = "galleryFilenameMapper.state.v1";
   const HISTORY_KEY = "galleryFilenameMapper.history.v1";
