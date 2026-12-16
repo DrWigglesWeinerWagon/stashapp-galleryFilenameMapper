@@ -147,9 +147,9 @@ More examples, including year-only and year-month names, are built into the **Ho
 
 ## Changelog
 
-- **0.1.0**: Initial version, based on Scene Filename Mapper 0.2.0 and adapted for galleries.
 - **0.1.1**: Guard against the script being run twice.
+- **0.1.0**: Initial version, based on Scene Filename Mapper 0.2.0 and adapted for galleries.
 
 ## License
 
-MIT
+Released under the MIT License.
