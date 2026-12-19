@@ -1,4 +1,4 @@
-/* Gallery Filename Mapper 0.1.1 */
+/* Gallery Filename Mapper 0.2.0 */
 
 /* ----- pattern row with recent list ----- */
 .gfm-pattern-row {
@@ -15,13 +15,30 @@
   max-width: 40%;
 }
 
-/* ----- flags row: flags on the left, help button on the far right ----- */
+/* ----- flags row: mirrors the pattern row above it -----
+ * left: the flags with the Groups button right-aligned to the edge of the regex field
+ * right: the help button, in the same 220px column as the "Recent regexes" list */
 .gfm-dialog .gfm-flags-row {
   display: flex;
-  justify-content: space-between;
   align-items: center;
   flex-wrap: wrap;
   gap: 0.5rem;
+}
+
+.gfm-flags-main {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.gfm-flags-help {
+  flex: 0 0 220px;
+  max-width: 40%;
+  display: flex;
+  justify-content: flex-end;
 }
 
 .gfm-dialog .gfm-flags-row strong {
@@ -301,4 +318,39 @@
 
 .gfm-skip .gfm-after {
   background: rgba(217, 130, 43, 0.3);
+}
+
+/* ----- Groups menu (inserts a capture group at the cursor of the filename regex) ----- */
+.gfm-groups-menu {
+  position: fixed;
+  z-index: 1080;
+  min-width: 240px;
+  max-height: 50vh;
+  overflow-y: auto;
+  padding: 0.25rem 0;
+  background: #30404d;
+  color: #f5f8fa;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  border-radius: 4px;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.5);
+}
+
+.gfm-groups-item {
+  display: block;
+  width: 100%;
+  padding: 0.3rem 0.75rem;
+  background: transparent;
+  color: inherit;
+  border: 0;
+  text-align: left;
+  white-space: nowrap;
+  cursor: pointer;
+  font-family: SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+  font-size: 0.85rem;
+}
+
+.gfm-groups-item:hover,
+.gfm-groups-item:focus {
+  background: rgba(255, 255, 255, 0.14);
+  outline: none;
 }

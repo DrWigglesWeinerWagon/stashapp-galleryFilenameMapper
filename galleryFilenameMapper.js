@@ -1,8 +1,9 @@
 /*
  * Gallery Filename Mapper
- * Version: 0.1.1
+ * Version: 0.2.0
  *
  * Changelog
+ *   0.2.0  "Groups" button in the Flags row: inserts a capture group at the cursor of the filename regex.
  *   0.1.1  Guard against the script being run twice (Stash can re-run plugin scripts).
  *   0.1.0  Initial version (based on Scene Filename Mapper 0.2.0, adapted for galleries).
  */
@@ -13,7 +14,7 @@
   if (window.__galleryFilenameMapperLoaded) return;
   window.__galleryFilenameMapperLoaded = true;
 
-  const VERSION = "0.1.1";
+  const VERSION = "0.2.0";
   const BTN_ID = "gfm-open-button";
   const STORE_KEY = "galleryFilenameMapper.state.v1";
   const HISTORY_KEY = "galleryFilenameMapper.history.v1";
@@ -323,6 +324,118 @@
     u: "u – Unicode mode: enables \\p{L}-style classes (any letter, any language) and handles non-basic characters correctly.",
     s: "s – Dot matches newline: “.” also matches line breaks (rarely needed for filenames).",
   };
+
+  // ---------- capture-group snippets (Groups button) ----------
+  // Inserted at the cursor of the Filename regex field, exactly as written here.
+  const GROUP_SNIPPETS = [
+    "(?<title>)",
+    "(?<title>(.|-)+)",
+    "(?<title>(\\w|-)+)",
+    "(?<studio>(.|-)+)",
+    "(?<studio>(\\w|-)+)",
+    "(?<studiocode>.+)",
+    "(?<director>\\w+)",
+    "(?<performer1>\\w+)",
+    "(?<url1>.+)",
+    "(?<details>\\w+)",
+    "(?<tag1>\\w+)",
+    "(?<date>\\d{4}-\\d{2}-\\d{2})",
+    "(?<date>\\d{4}-\\d{2})",
+    "(?<year>\\d{4})",
+    "(?<month>\\d{2})",
+  ];
+
+  let groupsMenu = null;
+  let groupsMenuCleanup = null;
+
+  function closeGroupsMenu() {
+    if (groupsMenuCleanup) {
+      groupsMenuCleanup();
+      groupsMenuCleanup = null;
+    }
+    if (groupsMenu) {
+      groupsMenu.remove();
+      groupsMenu = null;
+    }
+  }
+
+  // Insert text at a saved cursor position / selection of an input, then tell the page it changed
+  function insertAtCursor(input, text, start, end) {
+    const len = input.value.length;
+    const s = Math.min(start == null ? len : start, len);
+    const e = Math.min(end == null ? s : end, len);
+    input.setRangeText(text, s, e, "end");
+    if (/>\)$/.test(text)) {
+      // an empty group such as (?<title>): leave the caret inside it
+      const pos = input.selectionStart - 1;
+      input.setSelectionRange(pos, pos);
+    }
+    input.focus();
+    input.dispatchEvent(new Event("input", { bubbles: true }));
+  }
+
+  function toggleGroupsMenu(anchor, input) {
+    if (groupsMenu) {
+      closeGroupsMenu();
+      return;
+    }
+    // the input keeps its selection while the button has focus: remember it now
+    const start = input.selectionStart;
+    const end = input.selectionEnd;
+    const menu = h(
+      "div",
+      { class: "gfm-groups-menu", role: "menu" },
+      GROUP_SNIPPETS.map((snippet) =>
+        h(
+          "button",
+          {
+            type: "button",
+            class: "gfm-groups-item",
+            role: "menuitem",
+            onclick: () => {
+              closeGroupsMenu();
+              insertAtCursor(input, snippet, start, end);
+            },
+          },
+          snippet
+        )
+      )
+    );
+    document.body.appendChild(menu);
+    groupsMenu = menu;
+
+    const rect = anchor.getBoundingClientRect();
+    const margin = 8;
+    let left = rect.right - menu.offsetWidth; // right edge lines up with the button
+    if (left < margin) left = margin;
+    let top = rect.bottom + 2;
+    if (top + menu.offsetHeight > window.innerHeight - margin) {
+      const above = rect.top - menu.offsetHeight - 2;
+      top = above > margin ? above : Math.max(margin, window.innerHeight - menu.offsetHeight - margin);
+    }
+    menu.style.left = left + "px";
+    menu.style.top = top + "px";
+
+    const onDoc = (ev) => {
+      if (!menu.contains(ev.target) && !anchor.contains(ev.target)) closeGroupsMenu();
+    };
+    const onKey = (ev) => {
+      if (ev.key === "Escape") closeGroupsMenu();
+    };
+    const onScroll = (ev) => {
+      if (!menu.contains(ev.target)) closeGroupsMenu();
+    };
+    document.addEventListener("mousedown", onDoc);
+    document.addEventListener("keydown", onKey);
+    window.addEventListener("scroll", onScroll, true);
+    window.addEventListener("resize", closeGroupsMenu);
+    groupsMenuCleanup = () => {
+      document.removeEventListener("mousedown", onDoc);
+      document.removeEventListener("keydown", onKey);
+      window.removeEventListener("scroll", onScroll, true);
+      window.removeEventListener("resize", closeGroupsMenu);
+    };
+  }
 
   // ---------- regex how-to popup ----------
   const REGEX_TOKENS = [
@@ -919,6 +1032,21 @@
       "How to build a regex"
     );
 
+    const groupsBtn = h(
+      "button",
+      {
+        type: "button",
+        class: "btn btn-secondary btn-sm",
+        title: "Insert a capture group at the cursor in the filename regex",
+        "aria-haspopup": "true",
+        onclick: (e) => {
+          e.preventDefault();
+          toggleGroupsMenu(e.currentTarget, pattern);
+        },
+      },
+      "Groups"
+    );
+
     const dialog = h(
       "div",
       { class: "gfm-dialog", role: "dialog" },
@@ -936,11 +1064,16 @@
         { class: "gfm-row gfm-flags-row" },
         h(
           "div",
-          {},
-          h("strong", {}, "Flags"),
-          flagBoxes.map((b) => h("label", { class: "gfm-inline gfm-tip", "data-tip": FLAG_HELP[b.fl] }, b.input, " " + b.fl))
+          { class: "gfm-flags-main" },
+          h(
+            "div",
+            {},
+            h("strong", {}, "Flags"),
+            flagBoxes.map((b) => h("label", { class: "gfm-inline gfm-tip", "data-tip": FLAG_HELP[b.fl] }, b.input, " " + b.fl))
+          ),
+          groupsBtn
         ),
-        helpBtn
+        h("div", { class: "gfm-flags-help" }, helpBtn)
       ),
       h("div", { class: "gfm-row" }, h("strong", {}, "Mappings"), mappingsBox, h("button", { class: "btn btn-secondary btn-sm", onclick: () => addRow() }, "+ Add mapping")),
       h(
